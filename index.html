@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="th" class="dark is-loading">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta content="MetaWipe Studio BY: NatSuMi | เสแสร้งแกล้งว่า ไม่ได้ใช้ AÍ ɢᴇɴ รูป !!" property="og:title" />
+  <meta content="MetaWipe Studio BY: NatSuMi" property="og:site_name" />
+  <meta name="description" content="MetaWipe Studio — ล้าง AI Metadata (EXIF, XMP, IPTC, C2PA) จากรูปภาพ พร้อมแทรก EXIF กล้องและมือถือจำลอง ประมวลผลในเบราว์เซอร์ 100% รวดเร็วและปลอดภัย" />
+  <meta content="https://raw.githubusercontent.com/BabyNutty/MetaData-Swipe-Tool-All-in-/refs/heads/main/fbshare_1734x907.png" property="og:image" />
+  <title>MetaWipe Studio BY: NatSuMi  ||  เสแสร้งแกล้งว่า ไม่ได้ใช้ AI Gen รูป</title>
+
+  <!-- Google Fonts: Thai, Display & Monospace (Combined Request) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'],
+            display: ['"Space Grotesk"', '"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            base: '#090d16',
+            panel: '#111827',
+            card: '#161f32',
+            borderc: '#243047',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- External JS Libraries (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <!-- Fallback if JavaScript is disabled -->
+  <noscript>
+    <style>
+      #metadataLoader { display: none !important; }
+      html.is-loading, body.is-loading { overflow: auto !important; }
+      .app-shell { opacity: 1 !important; transform: none !important; }
+    </style>
+  </noscript>
+
+  <style>
+    /* ============================================================
+       BASE & MAIN APP STYLES
+       ============================================================ */
+    :root {
+      --loader-bg: #070b15;
+      --loader-cyan: #22d3ee;
+      --loader-sky: #38bdf8;
+      --loader-blue: #2563eb;
+      --loader-indigo: #6366f1;
+      --loader-text: #f8fafc;
+      --loader-muted: #94a3b8;
+      --loader-border: rgba(148, 163, 184, 0.16);
+      --loader-glass: rgba(11, 18, 34, 0.68);
+    }
+
+    html.is-loading,
+    body.is-loading {
+      overflow: hidden;
+    }
+
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.10), transparent 32%),
+        radial-gradient(circle at 50% 95%, rgba(168, 85, 247, 0.08), transparent 40%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      /* ป้องกันการคลุมดำเลือกข้อความด้วย CSS */
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+
+    /* อนุญาตให้พิมพ์และเลือกข้อความในช่องกรอกข้อมูลได้ตามปกติ */
+    input, textarea {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+
+    /* Smooth entrance for main app (no transform left behind when ready -> keeps position: sticky working) */
+    .app-shell {
+      min-height: 100vh;
+      opacity: 1;
+      transition:
+        opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.is-loading .app-shell {
+      opacity: 0;
+      transform: translateY(14px) scale(0.992);
+    }
+
+    .checker-bg {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #293548 25%, transparent 25%),
+        linear-gradient(-45deg, #293548 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #293548 75%),
+        linear-gradient(-45deg, transparent 75%, #293548 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .drop-active {
+      border-color: #818cf8 !important;
+      background-color: rgba(99, 102, 241, 0.12) !important;
+      transform: scale(1.005);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    input[type="range"] { accent-color: #6366f1; }
+    select, input[type="text"], input[type="number"], input[type="datetime-local"] {
+      color-scheme: dark;
+    }
+
+    /* Video Banner */
+    #outer {
+      width: 100%;
+      height: 200px;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      isolation: isolate;
+    }
+
+    #outer video,
+    #outer .video-js {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 20px;
+      clip-path: inset(0 round 20px);
+      overflow: hidden;
+      display: block;
+    }
+
+    /* ============================================================
+       SCOPED LOADING OVERLAY STYLES (Zero conflict with Tailwind)
+       ============================================================ */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Space Grotesk", "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif;
+      color: var(--loader-text);
+      background:
+        radial-gradient(circle at 18% 22%, rgba(99, 102, 241, 0.20), transparent 40%),
+        radial-gradient(circle at 82% 76%, rgba(34, 211, 238, 0.14), transparent 38%),
+        radial-gradient(circle at 85% 18%, rgba(16, 185, 129, 0.09), transparent 32%),
+        var(--loader-bg);
+      transition:
+        opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.68s;
+    }
+
+    .loader-overlay,
+    .loader-overlay * {
+      box-sizing: border-box;
+    }
+
+    .loader-overlay.is-hidden {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 22%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 22%, transparent 78%);
+      pointer-events: none;
+    }
+
+    .hud-corner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: rgba(56, 189, 248, 0.3);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .hud-corner.tl { top: 28px; left: 28px; border-width: 1px 0 0 1px; }
+    .hud-corner.tr { top: 28px; right: 28px; border-width: 1px 1px 0 0; }
+    .hud-corner.bl { bottom: 28px; left: 28px; border-width: 0 0 1px 1px; }
+    .hud-corner.br { bottom: 28px; right: 28px; border-width: 0 1px 1px 0; }
+
+    .loader-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(100%, 420px);
+    }
+
+    .tag-chip {
+      position: absolute;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(11, 18, 34, 0.78);
+      color: rgba(148, 163, 184, 0.62);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.4s ease;
+      pointer-events: none;
+    }
+
+    .tag-chip.is-active {
+      color: #e0f2fe;
+      border-color: rgba(34, 211, 238, 0.6);
+      background: rgba(15, 29, 54, 0.88);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.25);
+    }
+
+    .tag-exif { top: 22%; right: -124px; animation: loaderFloatY 5s ease-in-out infinite; }
+    .tag-iptc { top: 26%; left: -128px; animation: loaderFloatY 6s ease-in-out infinite reverse; }
+    .tag-xmp  { bottom: 24%; right: -116px; animation: loaderFloatY 5.5s ease-in-out infinite 0.5s; }
+    .tag-c2pa { bottom: 20%; left: -130px; animation: loaderFloatY 5.8s ease-in-out infinite 0.3s reverse; }
+
+    .sys-readout {
+      position: absolute;
+      bottom: 48%;
+      left: -186px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      color: rgba(148, 163, 184, 0.42);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    @keyframes loaderFloatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .loader-card {
+      position: relative;
+      width: 100%;
+      padding: 40px 32px 34px;
+      border-radius: 26px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012)),
+        var(--loader-glass);
+      border: 1px solid var(--loader-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.62),
+        0 0 0 1px rgba(99, 102, 241, 0.08) inset,
+        0 1px 0 rgba(255, 255, 255, 0.14) inset;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .loader-card::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -40%;
+      width: 50%;
+      height: 220%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(34, 211, 238, 0.065),
+        transparent
+      );
+      transform: rotate(22deg);
+      animation: loaderSwipeBeam 3.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes loaderSwipeBeam {
+      0% { transform: translateX(-120%) rotate(22deg); }
+      100% { transform: translateX(360%) rotate(22deg); }
+    }
+
+    .avatar-ring-wrap {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 22px;
+    }
+
+    .ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.16);
+      stroke-width: 2.5;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: url(#ringGrad);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 90px 90px;
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));
+    }
+
+    .ring-tip {
+      fill: #67e8f9;
+      filter: drop-shadow(0 0 8px #22d3ee) drop-shadow(0 0 14px #38bdf8);
+    }
+
+    .avatar-mask {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.24), rgba(15, 23, 42, 0.96));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+    }
+
+    .avatar-img.crop-original {
+      position: absolute;
+      width: 230%;
+      height: 230%;
+      max-width: none;
+      left: 50%;
+      top: 50%;
+      transform: translate(-23.5%, -56%);
+      object-fit: cover;
+    }
+
+    .avatar-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      font-size: 2.8rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-name {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin-bottom: 10px;
+      color: #f8fafc;
+    }
+
+    .studio-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.72);
+      color: #cbd5e1;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 20px;
+    }
+
+    .app-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      color: #f8fafc;
+    }
+
+    .app-title span {
+      background: linear-gradient(90deg, #818cf8, #38bdf8 50%, #22d3ee);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .progress-wrap {
+      width: 100%;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: visible;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      position: relative;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #2563eb 42%, #38bdf8 72%, #22d3ee);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.42);
+    }
+
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 50%;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #cffafe;
+      transform: translateY(-50%);
+      box-shadow: 0 0 10px #22d3ee, 0 0 22px #38bdf8;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .status-text {
+      font-size: 0.78rem;
+      color: var(--loader-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .percent-text {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #e0f2fe;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 920px) {
+      .tag-chip,
+      .sys-readout {
+        display: none;
+      }
+      .hud-corner {
+        width: 22px;
+        height: 22px;
+      }
+      .hud-corner.tl { top: 16px; left: 16px; }
+      .hud-corner.tr { top: 16px; right: 16px; }
+      .hud-corner.bl { bottom: 16px; left: 16px; }
+      .hud-corner.br { bottom: 16px; right: 16px; }
+      .loader-card {
+        padding: 34px 24px 28px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .loader-card::after,
+      .tag-chip {
+        animation: none;
+      }
+      .loader-overlay,
+      .app-shell {
+        transition-duration: 0.15s;
+      }
+    }
+	
+	
+	
+	/* ============================================================
+   FLOATING CONTACT STICKY BAR (Right Edge)
+   ============================================================ */
+.contact-sticky-bar {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40; /* อยู่เหนือ Header (z-30) และอยู่ใต้หน้า Loading (z-index: 9999) */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 7px;
+  border-radius: 999px;
+  background: #293548;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.5s;
+}
+
+/* ซ่อนอัตโนมัติระหว่างแสดงหน้า Loading */
+body.is-loading .contact-sticky-bar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(16px, -50%);
+}
+
+.contact-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.contact-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  display: block;
+}
+
+.contact-btn:hover {
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+/* สีเรืองแสงเมื่อเอาเมาส์ชี้แยกตามแพลตฟอร์ม */
+.contact-btn.fb:hover {
+  background: #1877f2;
+  border-color: #60a5fa;
+  box-shadow: 0 0 14px rgba(24, 119, 242, 0.55);
+}
+
+.contact-btn.dc:hover {
+  background: #5865f2;
+  border-color: #818cf8;
+  box-shadow: 0 0 14px rgba(88, 101, 242, 0.55);
+}
+
+.contact-btn.mail:hover {
+  background: #0891b2;
+  border-color: #22d3ee;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.5);
+}
+
+/* ป้ายชื่อ Tooltip เด้งออกทางซ้ายตอน Hover */
+.contact-btn::before {
+  content: attr(data-label);
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translate(6px, -50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+  font-family: "JetBrains Mono", "IBM Plex Sans Thai", sans-serif;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.contact-btn:hover::before {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* ปรับขนาดให้กะทัดรัดบนมือถือ */
+@media (max-width: 640px) {
+  .contact-sticky-bar {
+    right: 10px;
+    padding: 6px;
+    gap: 6px;
+  }
+  .contact-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .contact-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .contact-btn::before {
+    display: none;
+  }
+}
+	
+	
+	
+	
+	
+	
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 is-loading">
+
+  <!-- ============================================================
+       LOADING SCREEN OVERLAY
+       ============================================================ -->
+  <div id="metadataLoader" class="loader-overlay" role="status" aria-live="polite" aria-hidden="false">
+    <div class="loader-grid"></div>
+    <div class="hud-corner tl"></div>
+    <div class="hud-corner tr"></div>
+    <div class="hud-corner bl"></div>
+    <div class="hud-corner br"></div>
+
+    <div class="loader-stage">
+      <!-- ป้าย Metadata ลอยด้านข้าง (เรืองแสงตามระดับเปอร์เซ็นต์) -->
+      <span class="tag-chip tag-exif" data-threshold="20">EXIF</span>
+      <span class="tag-chip tag-iptc" data-threshold="45">IPTC</span>
+      <span class="tag-chip tag-xmp"  data-threshold="70">XMP</span>
+      <span class="tag-chip tag-c2pa" data-threshold="88">C2PA</span>
+      <span class="sys-readout">MWS // DATASTREAM</span>
+
+      <div class="loader-card">
+        <!-- กรอบรูปพอร์ตเทรต + วงแหวนเปอร์เซ็นต์ -->
+        <div class="avatar-ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 180 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6366f1" />
+                <stop offset="45%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#22d3ee" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-track" cx="90" cy="90" r="82"></circle>
+            <circle id="ringProgress" class="ring-progress" cx="90" cy="90" r="82"></circle>
+            <circle id="ringTip" class="ring-tip" cx="90" cy="8" r="4"></circle>
+          </svg>
+
+          <div class="avatar-mask">
+            <!-- หากใช้รูปพอร์ตเทรตที่ครอปเดี่ยวแล้ว ให้ลบ class "crop-original" ออก -->
+            <img
+              id="avatarImg"
+              src="https://raw.githubusercontent.com/BabyNutty/MetaData-Swipe-Tool-All-in-/refs/heads/main/loading_avatar.webp"
+              alt="NatSuMi"
+              class="avatar-img"
+              onerror="this.style.display='none'; document.getElementById('avatarFallback').style.display='grid';"
+            />
+            <div id="avatarFallback" class="avatar-fallback">N</div>
+          </div>
+        </div>
+
+        <div class="brand-name">NatSuMi</div>
+        <div class="studio-pill">Cyber~PG Studio</div>
+        <!-- เปลี่ยนข้อความด้านล่างเป็น MetaData <span>Swipe</span> ได้ตามต้องการ -->
+        <div class="app-title">MetaWipe <span>Studio</span></div>
+
+        <!-- หลอดโหลด + เปอร์เซ็นต์จริง -->
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="statusText" class="status-text">Initializing engine...</span>
+            <span id="percentText" class="percent-text">0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MAIN APP SHELL (MetaWipe Studio)
+       ============================================================ -->
+  <div id="appShell" class="app-shell">
+
+    <!-- Header -->
+    <header class="border-b border-borderc/70 bg-base/80 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">MetaWipe Studio</h1>
+            <p class="text-[11px] sm:text-xs text-slate-400">ล้าง AI Metadata &amp; แทรก EXIF กล้อง/มือถือจำลอง</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            รวดเร็ว และ ปลอดภัย 100%
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+      <!-- Supported Engines Banner + Technical Note -->
+      <section class="rounded-2xl border border-borderc bg-panel/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-2 w-full">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-slate-400 font-medium mr-1">ตรวจจับ &amp; ล้าง Metadata ครอบคลุม:</span>
+            <span class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">Gemini / Imagen</span>
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/25">Nano Banana ทุกเจน</span>
+            <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">Seedream ทุกเวอร์ชัน</span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">ChatGPT / OpenAI</span>
+            <span class="px-2 py-0.5 rounded-md bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/25">Midjourney / Firefly / Flux / SD</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-700/70 text-slate-300 border border-slate-600/50">C2PA / JUMBF / XMP / IPTC / AIGC</span>
+          </div>
+
+          <div id="outer">
+            <video playsinline muted preload="auto" autoplay loop id="vjs_video_739_html5_api" class="video-js" data-setup='{"autoplay":"any"}'>
+              <source src="https://github.com/BabyNutty/MetaData-Swipe-Tool-All-in-/raw/refs/heads/main/Vid_banner_22122026.mp4.mp4" type="video/mp4" />
+            </video>
+          </div>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            หมายเหตุ: ระบบนี้ล้างข้อมูล <strong class="text-slate-200">File Metadata</strong> ทั้งหมดด้วยการสร้างบิตสตรีมพิกเซลใหม่ ส่วนลายน้ำล่องหนที่ฝังในพิกเซลภาพโดยตรง (เช่น SynthID) ไม่ใช่ Metadata จึงไม่ถูกลบออกด้วยวิธีนี้
+          </p>
+        </div>
+      </section>
+
+      <!-- Main Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Upload & Inspector (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Upload Zone -->
+          <div
+            id="dropZone"
+            class="rounded-2xl border-2 border-dashed border-borderc bg-panel/70 hover:border-indigo-400/70 transition-all duration-200 p-6 sm:p-8 text-center cursor-pointer"
+          >
+            <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp" multiple class="hidden" />
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+              </svg>
+            </div>
+            <p class="text-base font-semibold text-white">ลากไฟล์รูปภาพมาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</p>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">รองรับ JPG, PNG, WebP (อัปโหลดได้หลายรูปพร้อมกันเพื่อล้างเป็นชุด)</p>
+          </div>
+
+          <!-- File Queue Strip (Shown when >= 1 file) -->
+          <div id="queueSection" class="hidden rounded-2xl border border-borderc bg-panel/80 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-semibold text-white">ไฟล์ที่อัปโหลด</h2>
+                <span id="queueCount" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">0</span>
+              </div>
+              <button id="clearAllBtn" type="button" class="text-xs text-rose-300 hover:text-rose-200 transition">
+                ล้างรายการทั้งหมด
+              </button>
+            </div>
+            <div id="queueList" class="flex gap-2.5 overflow-x-auto pb-1"></div>
+          </div>
+
+          <!-- Active Image Preview + Metadata Comparison -->
+          <div id="inspectorSection" class="hidden space-y-5">
+
+            <!-- Preview Card -->
+            <div class="rounded-2xl border border-borderc bg-panel/80 overflow-hidden">
+              <div class="px-4 py-3 border-b border-borderc flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p id="activeFileName" class="text-sm font-semibold text-white truncate">-</p>
+                  <p id="activeFileDims" class="text-xs text-slate-400 font-mono">-</p>
+                </div>
+                <span id="activeStatusBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25">
+                  กำลังตรวจสอบ...
+                </span>
+              </div>
+              <div class="checker-bg flex items-center justify-center p-4 max-h-[340px]">
+                <img id="activePreviewImg" alt="ตัวอย่างรูปภาพ" class="max-h-[300px] w-auto object-contain rounded-lg shadow-2xl" />
+              </div>
+            </div>
+
+            <!-- Before / After Metadata Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              <!-- BEFORE -->
+              <div class="rounded-2xl border border-rose-500/25 bg-panel/85 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-semibold text-rose-300 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                    ก่อนล้าง (Original)
+                  </h3>
+                  <span id="beforeChunkCount" class="text-[11px] font-mono text-slate-400">0 tags</span>
+                </div>
+                <div id="beforeAiBadges" class="flex flex-wrap gap-1.5"></div>
+                <div id="beforeDetails" class="text-xs font-mono text-slate-300 bg-base/80 border border-borderc rounded-xl p-3 max-h-64 overflow-y-auto space-y-1.5 break-all">
+                  <p class="text-slate-500">ยังไม่มีข้อมูล</p>
+                </div>
+              </div>
+
+              <!-- AFTER -->
+              <div class="rounded-2xl border border-emerald-500/25 bg-panel/85 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-semibold text-emerald-300 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    หลังประมวลผล (Verified)
+                  </h3>
+                  <span id="afterSizeLabel" class="text-[11px] font-mono text-slate-400">ยังไม่ประมวลผล</span>
+                </div>
+                <div id="afterAiBadges" class="flex flex-wrap gap-1.5"></div>
+                <div id="afterDetails" class="text-xs font-mono text-slate-300 bg-base/80 border border-borderc rounded-xl p-3 max-h-64 overflow-y-auto space-y-1.5 break-all">
+                  <p class="text-slate-500">กดปุ่ม "ประมวลผลรูปภาพ" เพื่อตรวจสอบผลลัพธ์จริง</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Settings Panel (5 cols) -->
+        <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+          <div class="rounded-2xl border border-borderc bg-panel/90 p-5 space-y-5 shadow-xl">
+
+            <div class="flex items-center justify-between border-b border-borderc pb-3">
+              <h2 class="text-base font-bold text-white">ตั้งค่าการล้าง &amp; Output</h2>
+              <span class="text-[11px] text-slate-400 font-mono">EXIF Engine v1</span>
+            </div>
+
+            <!-- Mode Selector -->
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-slate-300">1. โหมดการทำงาน</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-mode="spoof" class="mode-btn rounded-xl border px-3 py-2.5 text-left transition text-xs font-medium bg-indigo-500/20 border-indigo-400 text-white">
+                  <div class="font-semibold">ล้าง + แทรก EXIF กล้อง</div>
+                  <div class="text-[11px] text-indigo-200/80 mt-0.5">ลบของเดิมแล้วจำลองกล้อง</div>
+                </button>
+                <button type="button" data-mode="clean" class="mode-btn rounded-xl border px-3 py-2.5 text-left transition text-xs font-medium bg-card border-borderc text-slate-300 hover:border-slate-500">
+                  <div class="font-semibold">ล้างอย่างเดียว (Clean)</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">รูปเปล่า ไม่มี Metadata</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Spoof Device Options -->
+            <div id="spoofPanel" class="space-y-4">
+
+              <!-- Brand / Category Tabs -->
+              <div class="space-y-2">
+                <label class="text-xs font-semibold text-slate-300">2. เลือกประเภทอุปกรณ์</label>
+                <div class="flex flex-wrap gap-1.5" id="brandTabs">
+                  <button type="button" data-brand="iphone17" class="brand-tab px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-indigo-500/25 border-indigo-400 text-white">iPhone 17</button>
+                  <button type="button" data-brand="casio" class="brand-tab px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-card border-borderc text-slate-300 hover:border-slate-500">Casio ฟรุ้งฟริ้ง</button>
+                  <button type="button" data-brand="camera" class="brand-tab px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-card border-borderc text-slate-300 hover:border-slate-500">Fuji / Sony / Canon / Ricoh</button>
+                  <button type="button" data-brand="android" class="brand-tab px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-card border-borderc text-slate-300 hover:border-slate-500">Samsung / iPhone รุ่นอื่น</button>
+                  <button type="button" data-brand="custom" class="brand-tab px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-card border-borderc text-slate-300 hover:border-slate-500">กำหนดเอง (Custom)</button>
+                </div>
+              </div>
+
+              <!-- Model Dropdown -->
+              <div id="modelSelectWrap" class="space-y-1.5">
+                <label for="modelSelect" class="text-xs font-semibold text-slate-300">รุ่นอุปกรณ์</label>
+                <select id="modelSelect" class="w-full rounded-xl bg-base border border-borderc px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400"></select>
+                <p id="modelHint" class="text-[11px] text-slate-400"></p>
+              </div>
+
+              <!-- Editable Camera Fields (Make/Model/Software/Lens) -->
+              <div class="rounded-xl bg-base/70 border border-borderc p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-slate-300">รายละเอียด EXIF (แก้ไขได้ · ภาษาอังกฤษ/ASCII)</span>
+                  <button type="button" id="randomizeExposureBtn" class="text-[11px] text-indigo-300 hover:text-indigo-200 underline underline-offset-2">
+                    สุ่มค่าแสงธรรมชาติ
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="text-[11px] text-slate-400">Make (ยี่ห้อ)</label>
+                    <input id="exifMake" type="text" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-400">Model (รุ่น)</label>
+                    <input id="exifModel" type="text" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-400">Software / Firmware</label>
+                    <input id="exifSoftware" type="text" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-400">Lens Model</label>
+                    <input id="exifLens" type="text" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2">
+                  <div>
+                    <label class="text-[11px] text-slate-400">f/ (รูรับแสง)</label>
+                    <input id="exifFNumber" type="number" step="0.01" min="0.95" max="32" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-400">ISO</label>
+                    <input id="exifISO" type="number" min="25" max="102400" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-400">Shutter (1/x)</label>
+                    <input id="exifShutterDen" type="number" min="1" max="16000" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-400">Focal (mm)</label>
+                    <input id="exifFocal" type="number" step="0.01" min="1" max="600" class="mt-1 w-full rounded-lg bg-panel border border-borderc px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+                  </div>
+                </div>
+                <input id="exifFocal35" type="hidden" value="24" />
+                <input id="exifLensMake" type="hidden" value="Apple" />
+                <input id="exifVersion" type="hidden" value="0232" />
+              </div>
+
+              <!-- Date & Time -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-semibold text-slate-300">วันเวลาที่ถ่ายรูป</label>
+                  <div class="flex gap-2">
+                    <button type="button" id="setNowBtn" class="text-[11px] text-slate-400 hover:text-white underline underline-offset-2">ตอนนี้</button>
+                    <button type="button" id="setEraRandomBtn" class="text-[11px] text-indigo-300 hover:text-indigo-200 underline underline-offset-2">สุ่มตามยุครุ่นนี้</button>
+                  </div>
+                </div>
+                <input id="exifDateTime" type="datetime-local" step="1" class="w-full rounded-xl bg-base border border-borderc px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+              </div>
+
+              <!-- Optional GPS -->
+              <div class="space-y-2 rounded-xl bg-base/50 border border-borderc p-3">
+                <div class="flex items-center justify-between">
+                  <label for="gpsPreset" class="text-xs font-semibold text-slate-300">พิกัด GPS จำลอง (ไม่บังคับ)</label>
+                  <span class="text-[10px] text-slate-500">ค่าเริ่มต้น: ปิด</span>
+                </div>
+                <select id="gpsPreset" class="w-full rounded-lg bg-panel border border-borderc px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400">
+                  <option value="none">ไม่ใส่พิกัด GPS (แนะนำเพื่อความเป็นส่วนตัว)</option>
+                  <option value="bkk">กรุงเทพฯ — สยาม / ปทุมวัน</option>
+                  <option value="cnx">เชียงใหม่ — นิมมานเหมินท์</option>
+                  <option value="hkt">ภูเก็ต — ป่าตอง</option>
+                  <option value="tyo">โตเกียว — ชิบูย่า (Tokyo)</option>
+                  <option value="sel">โซล — เมียงดง / ฮงแด (Seoul)</option>
+                  <option value="custom">กำหนด Latitude / Longitude เอง</option>
+                </select>
+                <div id="customGpsWrap" class="hidden grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label class="text-[10px] text-slate-400">Latitude (เช่น 13.7462)</label>
+                    <input id="gpsLat" type="number" step="0.0001" value="13.7462" class="mt-0.5 w-full rounded-lg bg-panel border border-borderc px-2 py-1 text-xs font-mono text-white" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-400">Longitude (เช่น 100.5347)</label>
+                    <input id="gpsLon" type="number" step="0.0001" value="100.5347" class="mt-0.5 w-full rounded-lg bg-panel border border-borderc px-2 py-1 text-xs font-mono text-white" />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Output Format & Export -->
+            <div class="space-y-3 border-t border-borderc pt-4">
+              <label class="text-xs font-semibold text-slate-300">3. ตั้งค่าไฟล์ Output</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[11px] text-slate-400">นามสกุลไฟล์</label>
+                  <select id="outputFormat" class="mt-1 w-full rounded-xl bg-base border border-borderc px-2.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-400">
+                    <option value="image/jpeg">JPG / JPEG (แนะนำ · EXIF ครบ)</option>
+                    <option value="image/png">PNG (Lossless · ฝัง eXIf)</option>
+                    <option value="image/webp">WebP (ล้างสะอาดอย่างเดียว)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-400">ขนาดความกว้างสูงสุด</label>
+                  <select id="maxResize" class="mt-1 w-full rounded-xl bg-base border border-borderc px-2.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-400">
+                    <option value="0">เท่าขนาดต้นฉบับ</option>
+                    <option value="4032">4032 px (มาตรฐานมือถือ)</option>
+                    <option value="2048">2048 px (โซเชียลชัด)</option>
+                    <option value="1440">1440 px</option>
+                    <option value="1080">1080 px</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="qualityWrap" class="space-y-1">
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-400">คุณภาพการบีบอัด (Quality)</span>
+                  <span id="qualityVal" class="font-mono text-indigo-300">94%</span>
+                </div>
+                <input id="qualitySlider" type="range" min="60" max="100" value="94" class="w-full" />
+              </div>
+
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none pt-0.5">
+                <input id="autoRenameCheck" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-500" />
+                ตั้งชื่อไฟล์ให้ตรงกับกล้องจริงอัตโนมัติ (เช่น <span class="font-mono text-slate-400">IMG_4821.JPG / CIMG3029.JPG</span>)
+              </label>
+
+              <div id="webpNotice" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg p-2.5">
+                ไฟล์ WebP จะถูกล้าง Metadata ออกทั้งหมดโดยไม่แทรก EXIF กล้อง แนะนำเลือก <strong>JPG</strong> หากต้องการให้แอป/โซเชียลอ่านชื่ออุปกรณ์ได้ครบ 100%
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-2.5 pt-2">
+              <button
+                id="processBtn"
+                type="button"
+                disabled
+                class="w-full py-3 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span id="processBtnLabel">ประมวลผลรูปภาพ</span>
+              </button>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  id="downloadOneBtn"
+                  type="button"
+                  disabled
+                  class="py-2.5 px-3 rounded-xl text-xs font-semibold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-35 disabled:cursor-not-allowed transition"
+                >
+                  ดาวน์โหลดรูปนี้
+                </button>
+                <button
+                  id="downloadZipBtn"
+                  type="button"
+                  disabled
+                  class="py-2.5 px-3 rounded-xl text-xs font-semibold border border-borderc bg-card text-slate-200 hover:border-slate-500 disabled:opacity-35 disabled:cursor-not-allowed transition"
+                >
+                  ดาวน์โหลดทั้งหมด (.ZIP)
+                </button>
+              </div>
+            </div>
+
+            <!-- Toast / Inline Alert -->
+            <div id="statusToast" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs text-slate-500">
+      <span>MetaWipe Studio — Powered by NatSuMi</span>
+      <span class="hidden sm:inline text-slate-700">·</span>
+      <button
+        id="replayLoaderBtn"
+        type="button"
+        class="text-slate-400 hover:text-cyan-300 transition underline underline-offset-4 decoration-slate-700 hover:decoration-cyan-400/60"
+      >
+        เล่นหน้า Loading ซ้ำ
+      </button>
+    </footer>
+
+  </div><!-- /#appShell -->
+  
+  
+  
+  <!-- ============================================================
+     FLOATING CONTACT STICKY BAR
+     ============================================================ -->
+<nav class="contact-sticky-bar" aria-label="ช่องทางติดต่อ">
+  <!-- Facebook -->
+  <a
+    href="https://fb.me/Miss.LeeSB"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="contact-btn fb"
+    data-label="Facebook"
+    aria-label="ติดต่อทาง Facebook"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/>
+    </svg>
+  </a>
+
+  <!-- Discord -->
+  <a
+    href="https://discord.gg/GS7Nmakk"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="contact-btn dc"
+    data-label="Discord"
+    aria-label="ติดต่อทาง Discord"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+    </svg>
+  </a>
+
+  <!-- Email -->
+  <a
+    href="mailto:boa99@kon.in.th"
+    class="contact-btn mail"
+    data-label="Email"
+    aria-label="ติดต่อทาง Email"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v.25l-10 6-10-6V7z"/>
+      <path d="M2 9.4l9.48 5.69a1 1 0 0 0 1.04 0L22 9.4V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.4z"/>
+    </svg>
+  </a>
+</nav>
+  
+  
+  
+  
+  
+
+  <!-- ============================================================
+       SCRIPT 1: INTEGRATED LOADING CONTROLLER
+       ============================================================ -->
+  <script>
+    (() => {
+      const rootEl = document.documentElement;
+      const bodyEl = document.body;
+      const overlay = document.getElementById('metadataLoader');
+      const ring = document.getElementById('ringProgress');
+      const ringTip = document.getElementById('ringTip');
+      const progressFill = document.getElementById('progressFill');
+      const percentText = document.getElementById('percentText');
+      const statusText = document.getElementById('statusText');
+      const chips = overlay.querySelectorAll('.tag-chip');
+      const bannerVideo = document.getElementById('vjs_video_739_html5_api');
+      const avatarImg = document.getElementById('avatarImg');
+
+      const RADIUS = 82;
+      const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+      ring.style.strokeDasharray = `${CIRCUMFERENCE}`;
+      ring.style.strokeDashoffset = `${CIRCUMFERENCE}`;
+
+      let targetPct = 0;
+      let currentPct = 0;
+      let rafId = null;
+      let hideTimer = null;
+      let onCompleteCallback = null;
+      let runToken = 0;
+      let replayTimers = [];
+
+      let resolveEngineReady;
+      const engineReadyPromise = new Promise((resolve) => {
+        resolveEngineReady = resolve;
+      });
+
+      function defaultStatus(pct) {
+        if (pct < 22) return 'Initializing MetaWipe engine...';
+        if (pct < 48) return 'Loading EXIF & ZIP modules...';
+        if (pct < 74) return 'Scanning metadata layers...';
+        if (pct < 99) return 'Preparing studio workspace...';
+        return 'Ready!';
+      }
+
+      function render(pct) {
+        const clamped = Math.max(0, Math.min(100, pct));
+
+        const offset = CIRCUMFERENCE * (1 - clamped / 100);
+        ring.style.strokeDashoffset = `${offset}`;
+        const angleRad = ((clamped / 100) * 360 - 90) * (Math.PI / 180);
+        ringTip.setAttribute('cx', `${90 + RADIUS * Math.cos(angleRad)}`);
+        ringTip.setAttribute('cy', `${90 + RADIUS * Math.sin(angleRad)}`);
+
+        progressFill.style.width = `${clamped}%`;
+        percentText.textContent = `${Math.round(clamped)}%`;
+
+        chips.forEach((chip) => {
+          const threshold = Number(chip.dataset.threshold || 0);
+          chip.classList.toggle('is-active', clamped >= threshold);
+        });
+      }
+
+      function tick() {
+        const diff = targetPct - currentPct;
+        if (Math.abs(diff) < 0.08) {
+          currentPct = targetPct;
+          render(currentPct);
+          rafId = null;
+
+          if (currentPct >= 100 && onCompleteCallback) {
+            const cb = onCompleteCallback;
+            onCompleteCallback = null;
+            cb();
+          }
+          return;
+        }
+
+        currentPct += diff * 0.14;
+        render(currentPct);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function clearReplayTimers() {
+        replayTimers.forEach((id) => clearTimeout(id));
+        replayTimers = [];
+      }
+
+      function revealApp() {
+        overlay.classList.add('is-hidden');
+        overlay.setAttribute('aria-hidden', 'true');
+        rootEl.classList.remove('is-loading');
+        bodyEl.classList.remove('is-loading');
+
+        if (bannerVideo && typeof bannerVideo.play === 'function') {
+          bannerVideo.play().catch(() => {});
+        }
+      }
+
+      const LoaderAPI = {
+        setProgress(percent, customText) {
+          const next = Math.max(0, Math.min(100, Number(percent) || 0));
+          targetPct = Math.max(targetPct, next);
+          statusText.textContent = customText ?? defaultStatus(targetPct);
+          if (!rafId) rafId = requestAnimationFrame(tick);
+        },
+
+        complete(delayMs = 360) {
+          clearTimeout(hideTimer);
+          onCompleteCallback = () => {
+            hideTimer = setTimeout(revealApp, delayMs);
+          };
+          this.setProgress(100, 'Ready!');
+        },
+
+        show() {
+          runToken++;
+          clearTimeout(hideTimer);
+          clearReplayTimers();
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          onCompleteCallback = null;
+          rootEl.classList.add('is-loading');
+          bodyEl.classList.add('is-loading');
+          overlay.classList.remove('is-hidden');
+          overlay.setAttribute('aria-hidden', 'false');
+          currentPct = 0;
+          targetPct = 0;
+          render(0);
+          statusText.textContent = defaultStatus(0);
+        },
+
+        markEngineReady() {
+          resolveEngineReady();
+        },
+
+        replay() {
+          this.show();
+          const steps = [
+            { ms: 160,  pct: 22 },
+            { ms: 580,  pct: 48 },
+            { ms: 1080, pct: 74 },
+            { ms: 1580, pct: 92 },
+            { ms: 1980, pct: 100 },
+          ];
+          steps.forEach(({ ms, pct }) => {
+            const id = setTimeout(() => {
+              if (pct < 100) this.setProgress(pct);
+              else this.complete(360);
+            }, ms);
+            replayTimers.push(id);
+          });
+        }
+      };
+
+      // Expose under both names for full compatibility
+      window.MetaWipeLoader = LoaderAPI;
+      window.MetaDataSwipeLoader = LoaderAPI;
+
+      // Utility: wait for promise with max timeout so slow CDNs never stall loading
+      function withTimeout(promise, ms) {
+        return Promise.race([
+          promise.catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, ms)),
+        ]);
+      }
+
+      function waitForImage(img, timeoutMs = 1800) {
+        if (!img || img.complete) return Promise.resolve();
+        return withTimeout(new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        }), timeoutMs);
+      }
+
+      function waitForVideo(video, timeoutMs = 2000) {
+        if (!video || video.readyState >= 2) return Promise.resolve();
+        return withTimeout(new Promise((resolve) => {
+          video.addEventListener('loadeddata', resolve, { once: true });
+          video.addEventListener('canplay', resolve, { once: true });
+          video.addEventListener('error', resolve, { once: true });
+        }), timeoutMs);
+      }
+
+      function waitForLibs(timeoutMs = 2000) {
+        if (window.piexif && window.JSZip) return Promise.resolve();
+        const start = performance.now();
+        return new Promise((resolve) => {
+          const check = () => {
+            if ((window.piexif && window.JSZip) || performance.now() - start >= timeoutMs) {
+              resolve();
+              return;
+            }
+            setTimeout(check, 60);
+          };
+          check();
+        });
+      }
+
+      function waitForWindowLoad(timeoutMs = 2200) {
+        if (document.readyState === 'complete') return Promise.resolve();
+        return withTimeout(new Promise((resolve) => {
+          window.addEventListener('load', resolve, { once: true });
+        }), timeoutMs);
+      }
+
+      // Real Boot Sequence (with smooth minimum display time + hard failsafe)
+      async function boot() {
+        const myToken = runToken;
+        const t0 = performance.now();
+        const MIN_DISPLAY_MS = 1650;
+        let finished = false;
+
+        const finishSafely = () => {
+          if (finished || myToken !== runToken) return;
+          finished = true;
+          clearTimeout(failsafeId);
+          LoaderAPI.complete(360);
+        };
+
+        // Hard failsafe: never trap the user on the loader
+        const failsafeId = setTimeout(finishSafely, 4800);
+
+        LoaderAPI.setProgress(16, 'Initializing MetaWipe engine...');
+
+        await waitForLibs(2000);
+        if (myToken !== runToken || finished) return;
+        LoaderAPI.setProgress(42, 'Loading EXIF & ZIP modules...');
+
+        const fontsReady = document.fonts && document.fonts.ready
+          ? withTimeout(document.fonts.ready, 1600)
+          : Promise.resolve();
+        await Promise.all([fontsReady, waitForImage(avatarImg, 1800)]);
+        if (myToken !== runToken || finished) return;
+        LoaderAPI.setProgress(68, 'Scanning metadata layers...');
+
+        await Promise.all([
+          withTimeout(engineReadyPromise, 1500),
+          waitForVideo(bannerVideo, 2000),
+          waitForWindowLoad(2200),
+        ]);
+        if (myToken !== runToken || finished) return;
+        LoaderAPI.setProgress(90, 'Preparing studio workspace...');
+
+        const elapsed = performance.now() - t0;
+        const waitMore = Math.max(0, MIN_DISPLAY_MS - elapsed);
+        if (waitMore > 0) {
+          await new Promise((resolve) => setTimeout(resolve, waitMore));
+        }
+        finishSafely();
+      }
+
+      const replayBtn = document.getElementById('replayLoaderBtn');
+      if (replayBtn) {
+        replayBtn.addEventListener('click', () => LoaderAPI.replay());
+      }
+
+      boot();
+    })();
+  </script>
+
+  <!-- ============================================================
+       SCRIPT 2: METAWIPE STUDIO CORE APPLICATION
+       ============================================================ -->
+  <script>
+    (() => {
+      // ============================================================
+      // 1. DEVICE PRESETS (iPhone 17, Casio ฟรุ้งฟริ้ง, Popular Cameras)
+      // ============================================================
+      const PRESETS = {
+        iphone17: [
+          {
+            id: 'ip17-pm',
+            label: 'Apple iPhone 17 Pro Max',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG · EXIF 2.32',
+            make: 'Apple',
+            model: 'iPhone 17 Pro Max',
+            software: '26.1',
+            lensMake: 'Apple',
+            lensModel: 'iPhone 17 Pro Max back triple camera 6.765mm f/1.78',
+            fNumber: 1.78, iso: 64, shutterDen: 240, focal: 6.765, focal35: 24,
+            exifVersion: '0232', filePrefix: 'IMG_', eraYears: [2025, 2026],
+          },
+          {
+            id: 'ip17-pro',
+            label: 'Apple iPhone 17 Pro',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG · EXIF 2.32',
+            make: 'Apple',
+            model: 'iPhone 17 Pro',
+            software: '26.1',
+            lensMake: 'Apple',
+            lensModel: 'iPhone 17 Pro back triple camera 6.765mm f/1.78',
+            fNumber: 1.78, iso: 80, shutterDen: 180, focal: 6.765, focal35: 24,
+            exifVersion: '0232', filePrefix: 'IMG_', eraYears: [2025, 2026],
+          },
+          {
+            id: 'ip17-air',
+            label: 'Apple iPhone Air / 17 Air',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG · EXIF 2.32',
+            make: 'Apple',
+            model: 'iPhone Air',
+            software: '26.0',
+            lensMake: 'Apple',
+            lensModel: 'iPhone Air back camera 5.96mm f/1.6',
+            fNumber: 1.6, iso: 64, shutterDen: 160, focal: 5.96, focal35: 26,
+            exifVersion: '0232', filePrefix: 'IMG_', eraYears: [2025, 2026],
+          },
+          {
+            id: 'ip17-std',
+            label: 'Apple iPhone 17',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG · EXIF 2.32',
+            make: 'Apple',
+            model: 'iPhone 17',
+            software: '26.0.1',
+            lensMake: 'Apple',
+            lensModel: 'iPhone 17 back dual wide camera 5.96mm f/1.6',
+            fNumber: 1.6, iso: 50, shutterDen: 250, focal: 5.96, focal35: 26,
+            exifVersion: '0232', filePrefix: 'IMG_', eraYears: [2025, 2026],
+          },
+        ],
+        casio: [
+          {
+            id: 'ex-tr80',
+            label: 'Casio Exilim EX-TR80 (ฟรุ้งฟริ้งรุ่นยอดฮิต)',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · เลนส์เซลฟี่ไวด์ 21mm f/2.8',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-TR80',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.8mm f/2.8',
+            fNumber: 2.8, iso: 160, shutterDen: 100, focal: 3.8, focal35: 21,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2017, 2020],
+          },
+          {
+            id: 'ex-tr70',
+            label: 'Casio Exilim EX-TR70',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · ตำนานบอดี้เพรียว TR70',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-TR70',
+            software: '1.01',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.8mm f/2.8',
+            fNumber: 2.8, iso: 125, shutterDen: 125, focal: 3.8, focal35: 21,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2016, 2019],
+          },
+          {
+            id: 'ex-tr60',
+            label: 'Casio Exilim EX-TR60',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-TR60',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.8mm f/2.8',
+            fNumber: 2.8, iso: 100, shutterDen: 120, focal: 3.8, focal35: 21,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2015, 2018],
+          },
+          {
+            id: 'ex-tr50',
+            label: 'Casio Exilim EX-TR50 / TR55',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-TR50',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.8mm f/2.8',
+            fNumber: 2.8, iso: 160, shutterDen: 80, focal: 3.8, focal35: 21,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2014, 2017],
+          },
+          {
+            id: 'ex-tr35',
+            label: 'Casio Exilim EX-TR35',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · ฟรุ้งฟริ้งคลาสสิก',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-TR35',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.8mm f/2.8',
+            fNumber: 2.8, iso: 100, shutterDen: 100, focal: 3.8, focal35: 21,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2014, 2016],
+          },
+          {
+            id: 'ex-tr15',
+            label: 'Casio Exilim EX-TR15',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · ตัวบุกเบิก TR15',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-TR15',
+            software: '1.01',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.8mm f/2.8',
+            fNumber: 2.8, iso: 100, shutterDen: 125, focal: 3.8, focal35: 21,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2013, 2015],
+          },
+          {
+            id: 'ex-trm11',
+            label: 'Casio Exilim EX-TRM11 (ตลับแป้ง)',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · รุ่นตลับแป้งสุดน่ารัก',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-TRM11',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.8mm f/2.8',
+            fNumber: 2.8, iso: 160, shutterDen: 100, focal: 3.8, focal35: 21,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2017, 2019],
+          },
+          {
+            id: 'ex-zr3600',
+            label: 'Casio Exilim EX-ZR3600',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · จอพับเซลฟี่โทนขาวชมพู',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-ZR3600',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 4.5-54mm f/2.8-6.3',
+            fNumber: 2.8, iso: 125, shutterDen: 125, focal: 4.5, focal35: 25,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2016, 2019],
+          },
+          {
+            id: 'ex-zr3500',
+            label: 'Casio Exilim EX-ZR3500',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-ZR3500',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 4.5-54mm f/2.8-6.3',
+            fNumber: 2.8, iso: 80, shutterDen: 160, focal: 4.5, focal35: 25,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2015, 2018],
+          },
+          {
+            id: 'ex-zr5000',
+            label: 'Casio Exilim EX-ZR5000',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · มุมกว้าง 19mm',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-ZR5000',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 3.45-17.25mm f/2.7-6.4',
+            fNumber: 2.7, iso: 100, shutterDen: 125, focal: 3.45, focal35: 19,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2016, 2019],
+          },
+          {
+            id: 'ex-zr1500',
+            label: 'Casio Exilim EX-ZR1500',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-ZR1500',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 4.24-53mm f/3.0-5.9',
+            fNumber: 3.0, iso: 100, shutterDen: 100, focal: 4.24, focal35: 24,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2014, 2017],
+          },
+          {
+            id: 'ex-zr1200',
+            label: 'Casio Exilim EX-ZR1200',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-ZR1200',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 4.24-53mm f/3.0-5.9',
+            fNumber: 3.0, iso: 125, shutterDen: 100, focal: 4.24, focal35: 24,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2013, 2016],
+          },
+          {
+            id: 'ex-zr50',
+            label: 'Casio Exilim EX-ZR50 / ZR55 / ZR65',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · เลนส์ 25mm',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-ZR50',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 4.5-45mm f/3.5-6.5',
+            fNumber: 3.5, iso: 125, shutterDen: 125, focal: 4.5, focal35: 25,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2014, 2017],
+          },
+          {
+            id: 'ex-fr100l',
+            label: 'Casio Exilim EX-FR100L (มุมกว้างสายเที่ยว)',
+            hint: 'ตั้งชื่อไฟล์ CIMGXXXX.JPG · เลนส์ 16mm ขายาว',
+            make: 'CASIO COMPUTER CO.,LTD.',
+            model: 'EX-FR100L',
+            software: '1.00',
+            lensMake: 'CASIO',
+            lensModel: 'EXILIM 2.87mm f/2.8',
+            fNumber: 2.8, iso: 100, shutterDen: 250, focal: 2.87, focal35: 16,
+            exifVersion: '0230', filePrefix: 'CIMG', eraYears: [2017, 2020],
+          },
+        ],
+        camera: [
+          {
+            id: 'fuji-x100vi',
+            label: 'Fujifilm X100VI',
+            hint: 'ตั้งชื่อไฟล์ DSCFXXXX.JPG · กล้องสายฟิล์มยอดนิยม',
+            make: 'FUJIFILM',
+            model: 'X100VI',
+            software: 'Digital Camera X100VI Ver1.10',
+            lensMake: 'FUJIFILM',
+            lensModel: 'FUJINON 23mm F2.0',
+            fNumber: 2.0, iso: 200, shutterDen: 250, focal: 23, focal35: 35,
+            exifVersion: '0232', filePrefix: 'DSCF', eraYears: [2024, 2026],
+          },
+          {
+            id: 'ricoh-gr3',
+            label: 'Ricoh GR III',
+            hint: 'ตั้งชื่อไฟล์ R000XXXX.JPG · สตรีทโทนคม',
+            make: 'RICOH IMAGING COMPANY, LTD.',
+            model: 'RICOH GR III',
+            software: 'RICOH GR III Ver 1.91',
+            lensMake: 'RICOH',
+            lensModel: 'GR LENS 18.3mm F2.8',
+            fNumber: 2.8, iso: 200, shutterDen: 320, focal: 18.3, focal35: 28,
+            exifVersion: '0230', filePrefix: 'R000', eraYears: [2020, 2026],
+          },
+          {
+            id: 'sony-a7iv',
+            label: 'Sony Alpha 7 IV (ILCE-7M4)',
+            hint: 'ตั้งชื่อไฟล์ DSC0XXXX.JPG',
+            make: 'SONY',
+            model: 'ILCE-7M4',
+            software: 'ILCE-7M4 v3.01',
+            lensMake: 'SONY',
+            lensModel: 'FE 35mm F1.4 GM',
+            fNumber: 2.0, iso: 100, shutterDen: 500, focal: 35, focal35: 35,
+            exifVersion: '0232', filePrefix: 'DSC0', eraYears: [2022, 2026],
+          },
+          {
+            id: 'canon-g7xm3',
+            label: 'Canon PowerShot G7 X Mark III',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG · คอมแพกต์ยอดฮิตสาย Vlog',
+            make: 'Canon',
+            model: 'Canon PowerShot G7 X Mark III',
+            software: 'Firmware Version 1.3.2',
+            lensMake: 'Canon',
+            lensModel: '8.8-36.8mm f/1.8-2.8',
+            fNumber: 1.8, iso: 125, shutterDen: 200, focal: 8.8, focal35: 24,
+            exifVersion: '0231', filePrefix: 'IMG_', eraYears: [2020, 2026],
+          },
+          {
+            id: 'canon-r6m2',
+            label: 'Canon EOS R6 Mark II',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG',
+            make: 'Canon',
+            model: 'Canon EOS R6m2',
+            software: 'Firmware Version 1.4.0',
+            lensMake: 'Canon',
+            lensModel: 'RF50mm F1.8 STM',
+            fNumber: 2.2, iso: 100, shutterDen: 400, focal: 50, focal35: 50,
+            exifVersion: '0231', filePrefix: 'IMG_', eraYears: [2023, 2026],
+          },
+        ],
+        android: [
+          {
+            id: 'ip16-pm',
+            label: 'Apple iPhone 16 Pro Max',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG',
+            make: 'Apple',
+            model: 'iPhone 16 Pro Max',
+            software: '18.5',
+            lensMake: 'Apple',
+            lensModel: 'iPhone 16 Pro Max back triple camera 6.765mm f/1.78',
+            fNumber: 1.78, iso: 64, shutterDen: 200, focal: 6.765, focal35: 24,
+            exifVersion: '0232', filePrefix: 'IMG_', eraYears: [2024, 2026],
+          },
+          {
+            id: 'ip15-pro',
+            label: 'Apple iPhone 15 Pro',
+            hint: 'ตั้งชื่อไฟล์ IMG_XXXX.JPG',
+            make: 'Apple',
+            model: 'iPhone 15 Pro',
+            software: '17.6.1',
+            lensMake: 'Apple',
+            lensModel: 'iPhone 15 Pro back triple camera 6.765mm f/1.78',
+            fNumber: 1.78, iso: 80, shutterDen: 160, focal: 6.765, focal35: 24,
+            exifVersion: '0232', filePrefix: 'IMG_', eraYears: [2023, 2025],
+          },
+          {
+            id: 's25-ultra',
+            label: 'Samsung Galaxy S25 Ultra (SM-S938B)',
+            hint: 'ตั้งชื่อไฟล์ 2026XXXX_XXXXXX.jpg',
+            make: 'samsung',
+            model: 'SM-S938B',
+            software: 'S938BXXU1AYB4',
+            lensMake: 'samsung',
+            lensModel: 'Rear wide camera 6.3mm f/1.7',
+            fNumber: 1.7, iso: 50, shutterDen: 250, focal: 6.3, focal35: 23,
+            exifVersion: '0220', filePrefix: 'SAM_', eraYears: [2025, 2026],
+          },
+        ],
+        custom: []
+      };
+
+      const GPS_LOCATIONS = {
+        bkk: { lat: 13.7462, lon: 100.5347, alt: 12 },
+        cnx: { lat: 18.7983, lon: 98.9679, alt: 315 },
+        hkt: { lat: 7.8961, lon: 98.2966, alt: 18 },
+        tyo: { lat: 35.6595, lon: 139.7004, alt: 38 },
+        sel: { lat: 37.5636, lon: 126.9826, alt: 42 },
+      };
+
+      // ============================================================
+      // 2. STATE & DOM HELPERS
+      // ============================================================
+      const state = {
+        mode: 'spoof',
+        brand: 'iphone17',
+        selectedPreset: PRESETS.iphone17[0],
+        items: [],
+        activeId: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeAscii(str) {
+        return String(str || '').replace(/[^\x20-\x7E]/g, '').trim();
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes && bytes !== 0) return '-';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function showToast(msg, type = 'info') {
+        const el = $('statusToast');
+        el.classList.remove(
+          'hidden',
+          'bg-emerald-500/15', 'border-emerald-500/30', 'text-emerald-200',
+          'bg-rose-500/15', 'border-rose-500/30', 'text-rose-200',
+          'bg-indigo-500/15', 'border-indigo-500/30', 'text-indigo-200'
+        );
+        if (type === 'success') el.classList.add('bg-emerald-500/15', 'border-emerald-500/30', 'text-emerald-200');
+        else if (type === 'error') el.classList.add('bg-rose-500/15', 'border-rose-500/30', 'text-rose-200');
+        else el.classList.add('bg-indigo-500/15', 'border-indigo-500/30', 'text-indigo-200');
+        el.textContent = msg;
+      }
+
+      // ============================================================
+      // 3. DEEP BINARY METADATA INSPECTOR (JPEG / PNG / WebP)
+      // ============================================================
+      const AI_PATTERNS = [
+        { label: 'C2PA / Content Credentials', re: /\b(c2pa|jumb|c2ma|c2cl|c2as|contentcredentials|claim_generator)\b|cabx/i },
+        { label: 'IPTC AI Declaration', re: /trainedalgorithmicmedia|digitalsourcetype|algorithmicmedia/i },
+        { label: 'Google / Gemini / Imagen', re: /\b(google|gemini|imagen|synthid)\b/i },
+        { label: 'Nano Banana', re: /nano[\s_-]?banana/i },
+        { label: 'OpenAI / ChatGPT', re: /\b(openai|chatgpt|dall[\s-]?e|gpt[\s-]?image)\b/i },
+        { label: 'Seedream / ByteDance / AIGC', re: /\b(seedream|bytedance|doubao|jimeng|volcengine)\b|"aigc"|contentproducer|produceid/i },
+        { label: 'Midjourney', re: /midjourney/i },
+        { label: 'Adobe Firefly', re: /firefly/i },
+        { label: 'SD / ComfyUI / Flux', re: /stable\s?diffusion|automatic1111|comfyui|negative\s?prompt|cfg\s?scale|\bsampler\b|\bflux\b|\bsdxl\b/i },
+        { label: 'Microsoft / Bing AI', re: /bing\s?image|microsoft\s?designer/i },
+        { label: 'Other AI Generator', re: /\b(ideogram|leonardo\.ai|grok|recraft|kling|reve)\b/i },
+      ];
+
+      function readAscii(view, offset, length) {
+        const end = Math.min(view.byteLength, offset + length);
+        let out = '';
+        for (let i = offset; i < end; i++) {
+          out += String.fromCharCode(view.getUint8(i));
+        }
+        return out;
+      }
+
+      function extractPrintable(bytes, maxLen = 1500) {
+        const cap = Math.min(bytes.length, 32000);
+        let out = '';
+        for (let i = 0; i < cap && out.length < maxLen; i++) {
+          const c = bytes[i];
+          if ((c >= 32 && c <= 126) || c === 10 || c === 13) out += String.fromCharCode(c);
+          else if (out.length && out[out.length - 1] !== ' ') out += ' ';
+        }
+        return out.replace(/\s+/g, ' ').trim();
+      }
+
+      function readTiffSummary(bytes, tiffStart, tiffLen) {
+        const info = {};
+        if (tiffStart + 8 > bytes.length || tiffLen < 8) return info;
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const order = view.getUint16(tiffStart, false);
+        const le = order === 0x4949;
+        if (!le && order !== 0x4D4D) return info;
+        if (view.getUint16(tiffStart + 2, le) !== 0x002A) return info;
+
+        const maxEnd = Math.min(bytes.length, tiffStart + tiffLen);
+
+        const parseIfd = (relOffset, tableName) => {
+          const pos = tiffStart + relOffset;
+          if (pos + 2 > maxEnd) return null;
+          const count = Math.min(view.getUint16(pos, le), 150);
+          let exifPtr = null;
+
+          for (let i = 0; i < count; i++) {
+            const ePos = pos + 2 + i * 12;
+            if (ePos + 12 > maxEnd) break;
+            const tag = view.getUint16(ePos, le);
+            const type = view.getUint16(ePos + 2, le);
+            const valCount = view.getUint32(ePos + 4, le);
+
+            const getAscii = () => {
+              if (type !== 2 || valCount === 0 || valCount > 256) return null;
+              const start = valCount <= 4 ? ePos + 8 : tiffStart + view.getUint32(ePos + 8, le);
+              if (start + valCount > maxEnd) return null;
+              return readAscii(view, start, valCount).replace(/\0+$/, '').trim();
+            };
+
+            const getRational = () => {
+              if (type !== 5 || valCount < 1) return null;
+              const start = tiffStart + view.getUint32(ePos + 8, le);
+              if (start + 8 > maxEnd) return null;
+              const num = view.getUint32(start, le);
+              const den = view.getUint32(start + 4, le);
+              return den === 0 ? null : num / den;
+            };
+
+            if (tableName === 'IFD0') {
+              if (tag === 0x010F) info.Make = getAscii();
+              else if (tag === 0x0110) info.Model = getAscii();
+              else if (tag === 0x0131) info.Software = getAscii();
+              else if (tag === 0x0132) info.DateTime = getAscii();
+              else if (tag === 0x8769 && type === 4) exifPtr = view.getUint32(ePos + 8, le);
+              else if (tag === 0x8825 && type === 4) info.HasGPS = 'Yes';
+            } else if (tableName === 'EXIF') {
+              if (tag === 0x9003) info.DateTimeOriginal = getAscii();
+              else if (tag === 0xA433) info.LensMake = getAscii();
+              else if (tag === 0xA434) info.LensModel = getAscii();
+              else if (tag === 0x8827 && type === 3) info.ISO = view.getUint16(ePos + 8, le);
+              else if (tag === 0x829D) {
+                const v = getRational();
+                if (v) info.FNumber = 'f/' + v.toFixed(2).replace(/\.00$/, '');
+              } else if (tag === 0x920A) {
+                const v = getRational();
+                if (v) info.FocalLength = v.toFixed(2).replace(/\.00$/, '') + 'mm';
+              } else if (tag === 0x829A) {
+                const v = getRational();
+                if (v) info.ExposureTime = v < 1 ? '1/' + Math.round(1 / v) + 's' : v.toFixed(2) + 's';
+              }
+            }
+          }
+          return exifPtr;
+        };
+
+        const ifd0 = view.getUint32(tiffStart + 4, le);
+        const exifPtr = parseIfd(ifd0, 'IFD0');
+        if (exifPtr) parseIfd(exifPtr, 'EXIF');
+        return info;
+      }
+
+      function inspectMetadata(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const segments = [];
+        const exifSummary = {};
+        let scanBlob = '';
+        let format = 'UNKNOWN';
+
+        const appendScan = (text) => {
+          if (scanBlob.length < 300000 && text) scanBlob += ' ' + text;
+        };
+
+        // JPEG
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xD8) {
+          format = 'JPEG';
+          let pos = 2;
+          while (pos + 1 < bytes.length) {
+            if (bytes[pos] !== 0xFF) { pos++; continue; }
+            while (pos < bytes.length && bytes[pos] === 0xFF) pos++;
+            if (pos >= bytes.length) break;
+            const marker = bytes[pos++];
+            if (marker === 0xDA || marker === 0xD9) break;
+            if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) continue;
+            if (pos + 2 > bytes.length) break;
+            const len = view.getUint16(pos, false);
+            const dataStart = pos + 2;
+            const dataLen = Math.max(0, len - 2);
+            if (dataStart + dataLen > bytes.length) break;
+            const slice = bytes.subarray(dataStart, dataStart + dataLen);
+
+            if (marker === 0xE0) {
+              segments.push({ name: 'APP0 (JFIF)', size: dataLen, type: 'neutral' });
+            } else if (marker === 0xE1) {
+              const head = readAscii(view, dataStart, Math.min(36, dataLen));
+              if (head.startsWith('Exif\0\0')) {
+                segments.push({ name: 'APP1 (EXIF)', size: dataLen, type: 'exif' });
+                Object.assign(exifSummary, readTiffSummary(bytes, dataStart + 6, dataLen - 6));
+                appendScan(extractPrintable(slice));
+              } else if (head.includes('ns.adobe.com/xap') || head.includes('ns.adobe.com/xmp')) {
+                segments.push({ name: 'APP1 (XMP)', size: dataLen, type: 'meta' });
+                appendScan(extractPrintable(slice, 5000));
+              } else {
+                segments.push({ name: 'APP1 (Other)', size: dataLen, type: 'meta' });
+                appendScan(extractPrintable(slice, 2000));
+              }
+            } else if (marker === 0xE2) {
+              const head = readAscii(view, dataStart, Math.min(16, dataLen));
+              segments.push({ name: head.startsWith('ICC_PROFILE') ? 'APP2 (ICC Profile)' : 'APP2 (Extended)', size: dataLen, type: 'meta' });
+            } else if (marker === 0xEB) {
+              segments.push({ name: 'APP11 (JUMBF / C2PA)', size: dataLen, type: 'ai' });
+              appendScan('c2pa jumb ' + extractPrintable(slice, 6000));
+            } else if (marker === 0xED) {
+              segments.push({ name: 'APP13 (IPTC / Photoshop)', size: dataLen, type: 'meta' });
+              appendScan(extractPrintable(slice, 4000));
+            } else if (marker === 0xFE) {
+              segments.push({ name: 'COM (JPEG Comment)', size: dataLen, type: 'meta' });
+              appendScan(extractPrintable(slice, 3000));
+            } else if (marker >= 0xE3 && marker <= 0xEF) {
+              segments.push({ name: 'APP' + (marker - 0xE0), size: dataLen, type: 'meta' });
+              appendScan(extractPrintable(slice, 1500));
+            }
+            pos = dataStart + dataLen;
+          }
+        }
+        // PNG
+        else if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+          format = 'PNG';
+          let pos = 8;
+          while (pos + 12 <= bytes.length) {
+            const len = view.getUint32(pos, false);
+            const type = readAscii(view, pos + 4, 4);
+            const dataStart = pos + 8;
+            if (dataStart + len + 4 > bytes.length) break;
+            const slice = bytes.subarray(dataStart, dataStart + len);
+
+            if (type === 'tEXt' || type === 'iTXt' || type === 'zTXt') {
+              const rawText = type === 'zTXt' ? extractPrintable(slice.subarray(0, 64), 64) + ' (compressed)' : extractPrintable(slice, 3000);
+              segments.push({ name: `PNG ${type}`, size: len, type: 'meta', note: rawText.slice(0, 140) });
+              appendScan(rawText);
+            } else if (type === 'eXIf') {
+              segments.push({ name: 'PNG eXIf', size: len, type: 'exif' });
+              Object.assign(exifSummary, readTiffSummary(bytes, dataStart, len));
+              appendScan(extractPrintable(slice, 2000));
+            } else if (type === 'caBX') {
+              segments.push({ name: 'PNG caBX (C2PA AI Credentials)', size: len, type: 'ai' });
+              appendScan('c2pa cabx ' + extractPrintable(slice, 6000));
+            } else if (type === 'iCCP' || type === 'tIME') {
+              segments.push({ name: `PNG ${type}`, size: len, type: 'meta' });
+            }
+            pos = dataStart + len + 4;
+            if (type === 'IEND') break;
+          }
+        }
+        // WebP
+        else if (bytes.length >= 12 && readAscii(view, 0, 4) === 'RIFF' && readAscii(view, 8, 4) === 'WEBP') {
+          format = 'WEBP';
+          let pos = 12;
+          while (pos + 8 <= bytes.length) {
+            const fourcc = readAscii(view, pos, 4);
+            const len = view.getUint32(pos + 4, true);
+            const dataStart = pos + 8;
+            if (dataStart + len > bytes.length) break;
+            const slice = bytes.subarray(dataStart, dataStart + len);
+
+            if (fourcc === 'EXIF') {
+              segments.push({ name: 'WebP EXIF', size: len, type: 'exif' });
+              const hasPrefix = readAscii(view, dataStart, 6) === 'Exif\0\0';
+              Object.assign(exifSummary, readTiffSummary(bytes, dataStart + (hasPrefix ? 6 : 0), len - (hasPrefix ? 6 : 0)));
+              appendScan(extractPrintable(slice, 2000));
+            } else if (fourcc === 'XMP ') {
+              segments.push({ name: 'WebP XMP', size: len, type: 'meta' });
+              appendScan(extractPrintable(slice, 5000));
+            } else if (fourcc === 'C2PA' || fourcc === 'JUMB') {
+              segments.push({ name: `WebP ${fourcc} (AI Credentials)`, size: len, type: 'ai' });
+              appendScan('c2pa ' + extractPrintable(slice, 5000));
+            } else if (fourcc === 'ICCP') {
+              segments.push({ name: 'WebP ICCP', size: len, type: 'meta' });
+            }
+            pos = dataStart + len + (len % 2);
+          }
+        }
+
+        const aiDetected = [];
+        for (const p of AI_PATTERNS) {
+          if (p.re.test(scanBlob)) aiDetected.push(p.label);
+        }
+
+        return { format, fileSize: bytes.length, segments, exifSummary, aiDetected };
+      }
+
+      // ============================================================
+      // 4. EXIF BUILDER & PNG eXIf CHUNK INJECTOR
+      // ============================================================
+      function toDateTimeExif(localIso) {
+        const d = localIso ? new Date(localIso) : new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}:${pad(d.getMonth() + 1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function toLocalInputValue(d) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function degToDmsRational(dec) {
+        const abs = Math.abs(dec);
+        const deg = Math.floor(abs);
+        const minFloat = (abs - deg) * 60;
+        const min = Math.floor(minFloat);
+        const sec = Math.round((minFloat - min) * 60 * 100);
+        return [[deg, 1], [min, 1], [sec, 100]];
+      }
+
+      function safeSet(obj, group, tagId, value) {
+        if (value === undefined || value === null || value === '') return;
+        if (window.piexif && piexif.TAGS && piexif.TAGS[group] && piexif.TAGS[group][tagId]) {
+          obj[tagId] = value;
+        }
+      }
+
+      function buildExifBinary(width, height) {
+        const make = sanitizeAscii($('exifMake').value);
+        const model = sanitizeAscii($('exifModel').value);
+        const software = sanitizeAscii($('exifSoftware').value);
+        const lensModel = sanitizeAscii($('exifLens').value);
+        const lensMake = sanitizeAscii($('exifLensMake').value || make);
+        const exifVer = sanitizeAscii($('exifVersion').value) || '0232';
+
+        const fNum = Math.max(0.95, parseFloat($('exifFNumber').value) || 2.0);
+        const iso = Math.max(25, Math.round(parseFloat($('exifISO').value) || 100));
+        const shutterDen = Math.max(1, Math.round(parseFloat($('exifShutterDen').value) || 125));
+        const focal = Math.max(1, parseFloat($('exifFocal').value) || 6.765);
+        const focal35 = Math.max(1, Math.round(parseFloat($('exifFocal35').value) || 24));
+        const expSec = 1 / shutterDen;
+        const dtStr = toDateTimeExif($('exifDateTime').value);
+
+        const zeroth = {};
+        safeSet(zeroth, 'Image', 271, make);
+        safeSet(zeroth, 'Image', 272, model);
+        safeSet(zeroth, 'Image', 274, 1);
+        safeSet(zeroth, 'Image', 282, [72, 1]);
+        safeSet(zeroth, 'Image', 283, [72, 1]);
+        safeSet(zeroth, 'Image', 296, 2);
+        safeSet(zeroth, 'Image', 305, software);
+        safeSet(zeroth, 'Image', 306, dtStr);
+        safeSet(zeroth, 'Image', 531, 1);
+
+        const exif = {};
+        safeSet(exif, 'Exif', 33434, [1, shutterDen]);
+        safeSet(exif, 'Exif', 33437, [Math.round(fNum * 100), 100]);
+        safeSet(exif, 'Exif', 34850, 2);
+        safeSet(exif, 'Exif', 34855, iso);
+        safeSet(exif, 'Exif', 36864, exifVer);
+        safeSet(exif, 'Exif', 36867, dtStr);
+        safeSet(exif, 'Exif', 36868, dtStr);
+        safeSet(exif, 'Exif', 37377, [Math.round(-Math.log2(expSec) * 1000), 1000]);
+        safeSet(exif, 'Exif', 37378, [Math.round(2 * Math.log2(fNum) * 1000), 1000]);
+        safeSet(exif, 'Exif', 37380, [0, 1]);
+        safeSet(exif, 'Exif', 37383, 5);
+        safeSet(exif, 'Exif', 37385, 16);
+        safeSet(exif, 'Exif', 37386, [Math.round(focal * 1000), 1000]);
+        safeSet(exif, 'Exif', 40961, 1);
+        safeSet(exif, 'Exif', 40962, width);
+        safeSet(exif, 'Exif', 40963, height);
+        safeSet(exif, 'Exif', 41495, 2);
+        safeSet(exif, 'Exif', 41986, 0);
+        safeSet(exif, 'Exif', 41987, 0);
+        safeSet(exif, 'Exif', 41989, focal35);
+        safeSet(exif, 'Exif', 41990, 0);
+        safeSet(exif, 'Exif', 42034, [
+          [Math.round(focal * 100), 100],
+          [Math.round(focal * 100), 100],
+          [Math.round(fNum * 100), 100],
+          [Math.round(fNum * 100), 100],
+        ]);
+        safeSet(exif, 'Exif', 42035, lensMake);
+        safeSet(exif, 'Exif', 42036, lensModel);
+
+        const gps = {};
+        const gpsKey = $('gpsPreset').value;
+        if (gpsKey !== 'none') {
+          let lat, lon, alt = 15;
+          if (gpsKey === 'custom') {
+            lat = parseFloat($('gpsLat').value) || 0;
+            lon = parseFloat($('gpsLon').value) || 0;
+          } else {
+            const loc = GPS_LOCATIONS[gpsKey];
+            lat = loc.lat + (Math.random() - 0.5) * 0.0005;
+            lon = loc.lon + (Math.random() - 0.5) * 0.0005;
+            alt = loc.alt;
+          }
+          safeSet(gps, 'GPS', 0, [2, 3, 0, 0]);
+          safeSet(gps, 'GPS', 1, lat >= 0 ? 'N' : 'S');
+          safeSet(gps, 'GPS', 2, degToDmsRational(lat));
+          safeSet(gps, 'GPS', 3, lon >= 0 ? 'E' : 'W');
+          safeSet(gps, 'GPS', 4, degToDmsRational(lon));
+          safeSet(gps, 'GPS', 5, 0);
+          safeSet(gps, 'GPS', 6, [Math.round(alt * 100), 100]);
+        }
+
+        const exifObj = { '0th': zeroth, 'Exif': exif, 'GPS': gps };
+        return piexif.dump(exifObj);
+      }
+
+      // CRC32 Table for PNG eXIf injection
+      const CRC_TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          t[n] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        }
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function injectPngExif(pngBytes, exifBinaryStr) {
+        const startIdx = exifBinaryStr.startsWith('Exif\x00\x00') ? 6 : 0;
+        const tiffLen = exifBinaryStr.length - startIdx;
+        const typeAndData = new Uint8Array(4 + tiffLen);
+        typeAndData[0] = 0x65;
+        typeAndData[1] = 0x58;
+        typeAndData[2] = 0x49;
+        typeAndData[3] = 0x66;
+        for (let i = 0; i < tiffLen; i++) {
+          typeAndData[4 + i] = exifBinaryStr.charCodeAt(startIdx + i) & 0xFF;
+        }
+        const crc = crc32(typeAndData);
+
+        const chunk = new Uint8Array(4 + typeAndData.length + 4);
+        const cv = new DataView(chunk.buffer);
+        cv.setUint32(0, tiffLen, false);
+        chunk.set(typeAndData, 4);
+        cv.setUint32(4 + typeAndData.length, crc, false);
+
+        const pv = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+        const ihdrLen = pv.getUint32(8, false);
+        const insertAt = 8 + 4 + 4 + ihdrLen + 4;
+
+        const out = new Uint8Array(pngBytes.length + chunk.length);
+        out.set(pngBytes.subarray(0, insertAt), 0);
+        out.set(chunk, insertAt);
+        out.set(pngBytes.subarray(insertAt), insertAt + chunk.length);
+        return out;
+      }
+
+      function dataUrlToBytes(dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      function makeOutputFilename(origName, mime) {
+        const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'JPG';
+        if (state.mode === 'spoof' && $('autoRenameCheck').checked) {
+          const prefix = (state.brand !== 'custom' && state.selectedPreset?.filePrefix) || 'IMG_';
+          const num = String(Math.floor(1000 + Math.random() * 8999));
+          return `${prefix}${num}.${ext}`;
+        }
+        const base = origName.replace(/\.[^.]+$/, '').replace(/[\\/?%*:|"<>]/g, '_');
+        return `cleaned_${base}.${ext.toLowerCase()}`;
+      }
+
+      // ============================================================
+      // 5. CORE IMAGE PIPELINE (STRIP ALL -> OPTIONAL EXIF INJECT)
+      // ============================================================
+      function loadImageElement(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพนี้ได้'));
+          img.src = url;
+        });
+      }
+
+      async function processSingleItem(item) {
+        const img = await loadImageElement(item.origUrl);
+        const maxW = parseInt($('maxResize').value, 10) || 0;
+        let outW = img.naturalWidth || img.width;
+        let outH = img.naturalHeight || img.height;
+
+        if (maxW > 0 && outW > maxW) {
+          const ratio = maxW / outW;
+          outW = Math.round(outW * ratio);
+          outH = Math.round(outH * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext('2d');
+
+        const mime = $('outputFormat').value;
+        const quality = parseInt($('qualitySlider').value, 10) / 100;
+
+        if (mime === 'image/jpeg') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, outW, outH);
+        }
+        ctx.drawImage(img, 0, 0, outW, outH);
+
+        let dataUrl = canvas.toDataURL(mime, mime === 'image/png' ? undefined : quality);
+        let finalBytes;
+
+        if (state.mode === 'spoof') {
+          const exifBytesStr = buildExifBinary(outW, outH);
+          if (mime === 'image/jpeg') {
+            dataUrl = piexif.insert(exifBytesStr, dataUrl);
+            finalBytes = dataUrlToBytes(dataUrl);
+          } else if (mime === 'image/png') {
+            const rawPng = dataUrlToBytes(dataUrl);
+            finalBytes = injectPngExif(rawPng, exifBytesStr);
+          } else {
+            finalBytes = dataUrlToBytes(dataUrl);
+          }
+        } else {
+          finalBytes = dataUrlToBytes(dataUrl);
+        }
+
+        if (item.outUrl) URL.revokeObjectURL(item.outUrl);
+        item.outBlob = new Blob([finalBytes], { type: mime });
+        item.outUrl = URL.createObjectURL(item.outBlob);
+        item.outName = makeOutputFilename(item.file.name, mime);
+        item.outW = outW;
+        item.outH = outH;
+        item.outReport = inspectMetadata(finalBytes.buffer);
+      }
+
+      // ============================================================
+      // 6. UI RENDERING
+      // ============================================================
+      function renderReportInto(report, badgesEl, detailsEl) {
+        badgesEl.innerHTML = '';
+        if (report.aiDetected.length > 0) {
+          report.aiDetected.forEach((tag) => {
+            const span = document.createElement('span');
+            span.className = 'text-[10px] font-medium px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-500/35';
+            span.textContent = '⚠ ' + tag;
+            badgesEl.appendChild(span);
+          });
+        } else {
+          const span = document.createElement('span');
+          span.className = 'text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          span.textContent = '✓ ไม่พบลายเซ็น AI Metadata';
+          badgesEl.appendChild(span);
+        }
+
+        const lines = [];
+        lines.push(`<div class="text-slate-400">Format: <span class="text-white">${escapeHtml(report.format)}</span> · Size: <span class="text-white">${formatBytes(report.fileSize)}</span></div>`);
+
+        const exifKeys = Object.keys(report.exifSummary);
+        if (exifKeys.length > 0) {
+          lines.push('<div class="pt-1.5 text-indigo-300 font-semibold">— EXIF ที่อ่านได้ —</div>');
+          for (const k of exifKeys) {
+            if (report.exifSummary[k]) {
+              lines.push(`<div><span class="text-slate-400">${escapeHtml(k)}:</span> <span class="text-emerald-200">${escapeHtml(report.exifSummary[k])}</span></div>`);
+            }
+          }
+        }
+
+        if (report.segments.length > 0) {
+          lines.push('<div class="pt-1.5 text-amber-300 font-semibold">— Segments / Chunks —</div>');
+          report.segments.forEach((s) => {
+            const color = s.type === 'ai' ? 'text-rose-300' : s.type === 'exif' ? 'text-emerald-300' : 'text-slate-300';
+            lines.push(`<div class="${color}">• ${escapeHtml(s.name)} <span class="text-slate-500">(${formatBytes(s.size)})</span></div>`);
+            if (s.note) {
+              lines.push(`<div class="pl-3 text-[10px] text-slate-400">${escapeHtml(s.note)}</div>`);
+            }
+          });
+        } else {
+          lines.push('<div class="pt-1.5 text-emerald-300">สะอาด 100% — ไม่มี Metadata segment หลงเหลือ</div>');
+        }
+
+        detailsEl.innerHTML = lines.join('');
+      }
+
+      function renderQueue() {
+        const list = $('queueList');
+        list.innerHTML = '';
+        $('queueCount').textContent = String(state.items.length);
+        $('queueSection').classList.toggle('hidden', state.items.length === 0);
+        $('inspectorSection').classList.toggle('hidden', state.items.length === 0);
+
+        state.items.forEach((item) => {
+          const active = item.id === state.activeId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 w-24 rounded-xl border p-1.5 text-left transition ${active ? 'border-indigo-400 bg-indigo-500/15' : 'border-borderc bg-card hover:border-slate-500'}`;
+          const dotColor = item.outReport ? 'bg-emerald-400' : (item.origReport.aiDetected.length ? 'bg-rose-400' : 'bg-slate-400');
+          btn.innerHTML = `
+            <div class="relative h-14 rounded-lg overflow-hidden checker-bg mb-1">
+              <img src="${item.origUrl}" alt="" class="w-full h-full object-cover" />
+              <span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full border border-base ${dotColor}"></span>
+            </div>
+            <div class="text-[10px] text-slate-200 truncate font-mono">${escapeHtml(item.file.name)}</div>
+          `;
+          btn.addEventListener('click', () => {
+            state.activeId = item.id;
+            renderAll();
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      function renderActiveInspector() {
+        const item = state.items.find((x) => x.id === state.activeId);
+        if (!item) return;
+
+        $('activePreviewImg').src = item.outUrl || item.origUrl;
+        $('activeFileName').textContent = item.outName ? `${item.file.name}  →  ${item.outName}` : item.file.name;
+        $('activeFileDims').textContent = `${item.width} × ${item.height} px · ต้นฉบับ ${formatBytes(item.file.size)}` + (item.outBlob ? ` · ใหม่ ${formatBytes(item.outBlob.size)}` : '');
+
+        const badge = $('activeStatusBadge');
+        if (item.outReport) {
+          badge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          badge.textContent = '✓ ประมวลผลและตรวจสอบแล้ว';
+        } else if (item.origReport.aiDetected.length > 0) {
+          badge.className = 'text-xs px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+          badge.textContent = `พบลายเซ็น AI (${item.origReport.aiDetected.length})`;
+        } else {
+          badge.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25';
+          badge.textContent = 'พร้อมล้าง Metadata';
+        }
+
+        $('beforeChunkCount').textContent = `${item.origReport.segments.length} segments`;
+        renderReportInto(item.origReport, $('beforeAiBadges'), $('beforeDetails'));
+
+        if (item.outReport) {
+          $('afterSizeLabel').textContent = formatBytes(item.outReport.fileSize);
+          renderReportInto(item.outReport, $('afterAiBadges'), $('afterDetails'));
+        } else {
+          $('afterSizeLabel').textContent = 'ยังไม่ประมวลผล';
+          $('afterAiBadges').innerHTML = '';
+          $('afterDetails').innerHTML = '<p class="text-slate-500">กดปุ่ม "ประมวลผลรูปภาพ" เพื่อล้าง Metadata และตรวจสอบผลลัพธ์จริง</p>';
+        }
+      }
+
+      function updateButtons() {
+        const hasFiles = state.items.length > 0;
+        const activeItem = state.items.find((x) => x.id === state.activeId);
+        const processedCount = state.items.filter((x) => Boolean(x.outBlob)).length;
+        $('processBtn').disabled = !hasFiles;
+        $('processBtnLabel').textContent = state.items.length > 1 ? `ประมวลผลทั้งหมด (${state.items.length} รูป)` : 'ประมวลผลรูปภาพ';
+        $('downloadOneBtn').disabled = !(activeItem && activeItem.outBlob);
+        $('downloadZipBtn').disabled = processedCount === 0;
+      }
+
+      function renderAll() {
+        renderQueue();
+        renderActiveInspector();
+        updateButtons();
+      }
+
+      // ============================================================
+      // 7. PRESETS & CONTROLS BINDING
+      // ============================================================
+      function applyPreset(preset) {
+        state.selectedPreset = preset;
+        if (!preset) return;
+        $('exifMake').value = preset.make;
+        $('exifModel').value = preset.model;
+        $('exifSoftware').value = preset.software;
+        $('exifLens').value = preset.lensModel;
+        $('exifLensMake').value = preset.lensMake;
+        $('exifFNumber').value = preset.fNumber;
+        $('exifISO').value = preset.iso;
+        $('exifShutterDen').value = preset.shutterDen;
+        $('exifFocal').value = preset.focal;
+        $('exifFocal35').value = preset.focal35;
+        $('exifVersion').value = preset.exifVersion;
+        $('modelHint').textContent = preset.hint || '';
+      }
+
+      function populateModels(brand) {
+        const wrap = $('modelSelectWrap');
+        const sel = $('modelSelect');
+        if (brand === 'custom') {
+          wrap.classList.add('hidden');
+          state.selectedPreset = null;
+          return;
+        }
+        wrap.classList.remove('hidden');
+        sel.innerHTML = '';
+        const list = PRESETS[brand] || [];
+        list.forEach((p, idx) => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.label;
+          if (idx === 0) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        if (list.length) applyPreset(list[0]);
+      }
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-btn').forEach((b) => {
+            const active = b.dataset.mode === state.mode;
+            b.className = `mode-btn rounded-xl border px-3 py-2.5 text-left transition text-xs font-medium ${active ? 'bg-indigo-500/20 border-indigo-400 text-white' : 'bg-card border-borderc text-slate-300 hover:border-slate-500'}`;
+          });
+          $('spoofPanel').classList.toggle('hidden', state.mode !== 'spoof');
+          updateFormatNotice();
+        });
+      });
+
+      document.querySelectorAll('.brand-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.brand = tab.dataset.brand;
+          document.querySelectorAll('.brand-tab').forEach((t) => {
+            const active = t.dataset.brand === state.brand;
+            t.className = `brand-tab px-2.5 py-1.5 rounded-lg text-xs font-medium border ${active ? 'bg-indigo-500/25 border-indigo-400 text-white' : 'bg-card border-borderc text-slate-300 hover:border-slate-500'}`;
+          });
+          populateModels(state.brand);
+        });
+      });
+
+      $('modelSelect').addEventListener('change', (e) => {
+        const list = PRESETS[state.brand] || [];
+        const found = list.find((x) => x.id === e.target.value);
+        if (found) applyPreset(found);
+      });
+
+      $('randomizeExposureBtn').addEventListener('click', () => {
+        const isoPool = [50, 64, 80, 100, 125, 160, 200, 250, 320, 400];
+        const shutterPool = [60, 80, 100, 120, 125, 160, 200, 250, 320, 400, 500];
+        $('exifISO').value = isoPool[Math.floor(Math.random() * isoPool.length)];
+        $('exifShutterDen').value = shutterPool[Math.floor(Math.random() * shutterPool.length)];
+      });
+
+      $('setNowBtn').addEventListener('click', () => {
+        $('exifDateTime').value = toLocalInputValue(new Date());
+      });
+
+      $('setEraRandomBtn').addEventListener('click', () => {
+        const years = state.selectedPreset?.eraYears || [2025, 2026];
+        const y = years[0] + Math.floor(Math.random() * (years[1] - years[0] + 1));
+        const maxDate = y >= 2026 ? new Date() : new Date(y, 11, 28, 22, 30, 0);
+        const minDate = new Date(y, 0, 1, 8, 0, 0);
+        const randTime = minDate.getTime() + Math.random() * (maxDate.getTime() - minDate.getTime());
+        $('exifDateTime').value = toLocalInputValue(new Date(randTime));
+      });
+
+      $('gpsPreset').addEventListener('change', (e) => {
+        $('customGpsWrap').classList.toggle('hidden', e.target.value !== 'custom');
+      });
+
+      function updateFormatNotice() {
+        const fmt = $('outputFormat').value;
+        $('qualityWrap').classList.toggle('hidden', fmt === 'image/png');
+        $('webpNotice').classList.toggle('hidden', !(fmt === 'image/webp' && state.mode === 'spoof'));
+      }
+
+      $('outputFormat').addEventListener('change', updateFormatNotice);
+      $('qualitySlider').addEventListener('input', (e) => {
+        $('qualityVal').textContent = e.target.value + '%';
+      });
+
+      // Upload Handlers
+      async function handleFiles(fileList) {
+        const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) {
+          showToast('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WebP)', 'error');
+          return;
+        }
+        for (const file of files) {
+          try {
+            const buffer = await file.arrayBuffer();
+            const origReport = inspectMetadata(buffer);
+            const origUrl = URL.createObjectURL(file);
+            const img = await loadImageElement(origUrl);
+            const item = {
+              id: 'f_' + Math.random().toString(36).slice(2, 10),
+              file,
+              origUrl,
+              origReport,
+              width: img.naturalWidth || img.width,
+              height: img.naturalHeight || img.height,
+              outBlob: null,
+              outUrl: null,
+              outName: null,
+              outReport: null,
+            };
+            state.items.push(item);
+            state.activeId = item.id;
+          } catch (err) {
+            showToast(`อ่านไฟล์ ${file.name} ไม่สำเร็จ: ${err.message}`, 'error');
+          }
+        }
+        showToast(`โหลดรูปสำเร็จ ${files.length} ไฟล์ พร้อมประมวลผล`, 'info');
+        renderAll();
+      }
+
+      const dropZone = $('dropZone');
+      const fileInput = $('fileInput');
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+        e.target.value = '';
+      });
+      ['dragenter', 'dragover'].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-active');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
+
+      // Clear all
+      $('clearAllBtn').addEventListener('click', () => {
+        state.items.forEach((it) => {
+          if (it.origUrl) URL.revokeObjectURL(it.origUrl);
+          if (it.outUrl) URL.revokeObjectURL(it.outUrl);
+        });
+        state.items = [];
+        state.activeId = null;
+        $('statusToast').classList.add('hidden');
+        renderAll();
+      });
+
+      // Process All
+      $('processBtn').addEventListener('click', async () => {
+        if (state.items.length === 0) return;
+        const btn = $('processBtn');
+        btn.disabled = true;
+        $('processBtnLabel').textContent = 'กำลังล้างและแทรก Metadata...';
+        try {
+          for (const item of state.items) {
+            await processSingleItem(item);
+          }
+          showToast(`เสร็จสิ้น! ประมวลผลครบ ${state.items.length} รูป พร้อมดาวน์โหลด`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('เกิดข้อผิดพลาดระหว่างประมวลผล: ' + err.message, 'error');
+        } finally {
+          renderAll();
+        }
+      });
+
+      // Download active image
+      $('downloadOneBtn').addEventListener('click', () => {
+        const item = state.items.find((x) => x.id === state.activeId);
+        if (!item || !item.outUrl) return;
+        const a = document.createElement('a');
+        a.href = item.outUrl;
+        a.download = item.outName || 'output.jpg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+
+      // Download all as ZIP
+      $('downloadZipBtn').addEventListener('click', async () => {
+        const ready = state.items.filter((x) => Boolean(x.outBlob));
+        if (ready.length === 0) return;
+        const zip = new JSZip();
+        const usedNames = new Set();
+        for (const it of ready) {
+          let name = it.outName || 'output.jpg';
+          let counter = 1;
+          while (usedNames.has(name)) {
+            name = it.outName.replace(/(\.[^.]+)$/, `_${counter}$1`);
+            counter++;
+          }
+          usedNames.add(name);
+          zip.file(name, it.outBlob);
+        }
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'MetaWipe_Cleaned_Photos.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+      });
+
+      // Initialize defaults & signal Loading Screen
+      $('exifDateTime').value = toLocalInputValue(new Date());
+      populateModels('iphone17');
+      updateFormatNotice();
+
+      if (window.MetaWipeLoader) {
+        window.MetaWipeLoader.markEngineReady();
+      }
+    })();
+  </script>
+
+  <!-- ============================================================
+       SCRIPT 3: BASIC UI PROTECTION
+       ============================================================ -->
+  <script>
+    // 1. ป้องกันการคลิกขวา (Context Menu)
+    document.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+    });
+
+    // 2. ป้องกันการกดปุ่ม F12 และคีย์ลัดเปิด Developer Tools
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'F12' || e.keyCode === 123) {
+        e.preventDefault();
+        return false;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key)) {
+        e.preventDefault();
+        return false;
+      }
+      if ((e.ctrlKey || e.metaKey) && ['U', 'u'].includes(e.key)) {
+        e.preventDefault();
+        return false;
+      }
+    });
+
+    // 3. เข้าสู่โหมด Full Screen เมื่อผู้ใช้มีการโต้ตอบ (คลิก)
+    function enableFullScreen() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (elem.requestFullscreen) {
+          elem.requestFullscreen().catch((err) => console.log(err));
+        } else if (elem.webkitRequestFullscreen) {
+          elem.webkitRequestFullscreen();
+        } else if (elem.msRequestFullscreen) {
+          elem.msRequestFullscreen();
+        }
+      }
+    }
+
+    // document.addEventListener('click', enableFullScreen);
+  </script>
+</body>
+</html>
